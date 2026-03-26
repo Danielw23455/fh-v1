@@ -1,0 +1,217 @@
+responses = []
+
+def get_yes_no(question):
+    """Get yes/no answer from user"""
+    while True:
+        answer = input(f"{question} (yes/no): ").strip().lower()
+        if answer in ['yes', 'y']:
+            responses.append(f"{question}: YES")
+            return True
+        elif answer in ['no', 'n']:
+            responses.append(f"{question}: NO")
+            return False
+        print("Please enter 'yes' or 'no'")
+
+def get_scale_1_10(question):
+    """Get a number from 1-10 from user"""
+    while True:
+        try:
+            answer = int(input(f"{question} (1-10): "))
+            if 1 <= answer <= 10:
+                responses.append(f"{question}: {answer}/10")
+                return answer
+            print("Please enter a number between 1 and 10")
+        except ValueError:
+            print("Please enter a valid number")
+
+def analyze_with_ai(responses_text, total_points, conclusion):
+    """Light AI summary at the end"""
+    
+    api_key = os.environ.get("OPENAI_API_KEY")
+    if not api_key:
+        print("\n⚠️ OPENAI_API_KEY not set.")
+        return None
+    
+    try:
+        client = OpenAI()
+
+        prompt = f"""You are a medical assistant AI.
+
+RESPONSES:
+{responses_text}
+
+POINT-BASED CONCLUSION: {conclusion}
+
+Give a SHORT analysis:
+- Key concerns
+- Possible causes (no diagnosis)
+- What the user should do next
+
+Keep it brief and structured like a quick doctor note.
+"""
+
+        response = client.responses.create(
+            model="gpt-4.1-mini",
+            input=prompt,
+            max_output_tokens=300
+        )
+
+        return response.output[0].content[0].text
+
+    except Exception as e:
+        print(f"\n⚠️ AI Analysis Error: {e}")
+        return None
+
+def main():
+    global responses
+    responses = []
+    
+    print("=" * 50)
+    print("       HEALTH ASSESSMENT CHECKLIST")
+    print("=" * 50)
+    print("\nPlease answer the following questions honestly.\n")
+    
+    total_points = 0
+    
+    # SECTION 1
+    print("\n--- SECTION 1: BLEEDING & WOUNDS ---")
+    
+    if get_yes_no("1. Are you currently bleeding?"):
+        total_points += 15
+    
+    if get_yes_no("2. Is the bleeding heavy or uncontrollable?"):
+        total_points += 20
+    
+    if get_yes_no("3. Do you have any open wounds?"):
+        total_points += 10
+    
+    if get_yes_no("4. Are wounds showing signs of infection (redness, pus, swelling)?"):
+        total_points += 12
+    
+    # SECTION 2
+    print("\n--- SECTION 2: PAIN LEVEL ---")
+    
+    pain_level = get_scale_1_10("5. Rate your overall pain level")
+    total_points += pain_level * 2
+    
+    if get_yes_no("6. Is the pain getting worse over time?"):
+        total_points += 8
+    
+    if get_yes_no("7. Does pain prevent you from sleeping?"):
+        total_points += 7
+    
+    # SECTION 3
+    print("\n--- SECTION 3: BREATHING & HEART ---")
+    
+    if get_yes_no("8. Are you having difficulty breathing?"):
+        total_points += 18
+    
+    if get_yes_no("9. Is your heart beating unusually fast?"):
+        total_points += 10
+    
+    if get_yes_no("10. Do you feel chest pain or pressure?"):
+        total_points += 20
+    
+    if get_yes_no("11. Do you feel dizzy or lightheaded?"):
+        total_points += 8
+    
+    # SECTION 4
+    print("\n--- SECTION 4: FEVER & TEMPERATURE ---")
+    
+    if get_yes_no("12. Do you have a fever?"):
+        total_points += 10
+    
+    if get_yes_no("13. Are you experiencing chills or sweating?"):
+        total_points += 5
+    
+    if get_yes_no("14. Is your body temperature above 39°C (102°F)?"):
+        total_points += 15
+    
+    if get_yes_no("15. Have you had fever for more than 3 days?"):
+        total_points += 12
+    
+    # SECTION 5
+    print("\n--- SECTION 5: DIGESTIVE SYSTEM ---")
+    
+    if get_yes_no("16. Are you experiencing nausea or vomiting?"):
+        total_points += 6
+    
+    if get_yes_no("17. Do you have severe stomach pain?"):
+        total_points += 10
+    
+    if get_yes_no("18. Have you had diarrhea for more than 2 days?"):
+        total_points += 8
+    
+    if get_yes_no("19. Are you unable to eat or drink?"):
+        total_points += 7
+    
+    # SECTION 6
+    print("\n--- SECTION 6: MOBILITY & MOVEMENT ---")
+    
+    if get_yes_no("20. Do you have difficulty walking?"):
+        total_points += 8
+    
+    if get_yes_no("21. Have you fallen recently?"):
+        total_points += 6
+    
+    if get_yes_no("22. Do you have swelling in any body part?"):
+        total_points += 5
+    
+    if get_yes_no("23. Do you have numbness or tingling?"):
+        total_points += 7
+    
+    # SECTION 7
+    print("\n--- SECTION 7: MENTAL STATE ---")
+    
+    if get_yes_no("24. Are you feeling confused or disoriented?"):
+        total_points += 15
+    
+    if get_yes_no("25. Are you having trouble staying awake?"):
+        total_points += 10
+    
+    if get_yes_no("26. Do you feel extremely anxious or panicked?"):
+        total_points += 5
+    
+    fatigue_level = get_scale_1_10("27. Rate your fatigue/tiredness level")
+    total_points += fatigue_level
+    
+    # SECTION 8
+    print("\n--- SECTION 8: ADDITIONAL SYMPTOMS ---")
+    
+    if get_yes_no("28. Do you have a severe headache?"):
+        total_points += 8
+    
+    if get_yes_no("29. Have you lost consciousness recently?"):
+        total_points += 18
+    
+    if get_yes_no("30. Do you have vision problems?"):
+        total_points += 10
+    
+    if get_yes_no("31. Are you coughing up blood?"):
+        total_points += 20
+    
+    if get_yes_no("32. Have you had a recent injury or accident?"):
+        total_points += 12
+    
+    # RESULTS
+    print("\n" + "=" * 50)
+    print("ASSESSMENT COMPLETE")
+    print("=" * 50)
+    
+    if total_points <= 20:
+        conclusion = "MINOR CONCERNS"
+    elif total_points <= 50:
+        conclusion = "MODERATE CONCERNS"
+    elif total_points <= 80:
+        conclusion = "SIGNIFICANT CONCERNS"
+    elif total_points <= 120:
+        conclusion = "HIGH CONCERNS"
+    else:
+        conclusion = "EMERGENCY"
+    
+    print(f"\nScore: {total_points}")
+    print(f"Conclusion: {conclusion}")
+    
+
+if __name__ == "__main__":
+    main()
